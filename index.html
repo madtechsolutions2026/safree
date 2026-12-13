@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SAFFRA perfume demo</title>
+<meta name="claude:search" content="A scroll-animated luxury perfume website demo for a fictional Indian brand, SAFFRA, with a real-time 3D glass perfume bottle that travels through the page. The bottle spins, its cap screws on and a gift box closes as you scroll; visitors take a scent-finder quiz, pick a scent and size, and swipe through a how-to-wear ritual. Cream, saffron gold and deep aubergine, like an award-winning product storytelling landing page.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,500;0,6..96,700;1,6..96,500&family=Manrope:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--cream:#f6eedf;--saff:#e9a73b;--saff2:#f4c868;--plum:#2a1228;--plum2:#3b1a37;--ink:#22121f;--muted:#6d5868}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.6 Manrope,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Bodoni Moda",Georgia,serif;font-weight:500;line-height:1.05;margin:0}
+a{color:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding:0 24px;position:relative;z-index:6}
+.btn{display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:0 26px;border-radius:999px;border:0;background:var(--plum);color:#fff;font:700 15px Manrope,sans-serif;cursor:pointer;text-decoration:none}
+.btn:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--saff);outline-offset:3px}
+#gl{position:fixed;inset:0;width:100%;height:100%;z-index:5;pointer-events:none}
+section,header{position:relative}
+.pin{position:relative;z-index:6}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="gl" aria-hidden="true"></canvas>
+
+<style>
+nav{position:fixed;inset:0 0 auto;z-index:20;transition:background .3s}
+nav.solid{background:rgba(246,238,223,.92);backdrop-filter:blur(8px);box-shadow:0 1px 0 rgba(42,18,40,.08)}
+nav .wrap{display:flex;align-items:center;justify-content:space-between;height:72px}
+.logo{font:700 24px "Bodoni Moda",serif;letter-spacing:.18em;text-decoration:none}
+nav ul{display:flex;gap:28px;list-style:none;margin:0;padding:0;font-weight:500}
+nav ul a{text-decoration:none}
+nav .btn{min-height:42px;padding:0 20px}
+.menu-btn{display:none;width:44px;height:44px;border:0;border-radius:50%;background:transparent;color:var(--plum);cursor:pointer;place-items:center;margin-left:auto;margin-right:8px}
+.menu-btn span,.menu-btn span::before,.menu-btn span::after{display:block;width:20px;height:2px;background:currentColor;border-radius:2px;position:relative;transition:transform .25s,opacity .25s}
+.menu-btn span::before,.menu-btn span::after{content:"";position:absolute;left:0}
+.menu-btn span::before{top:-6px}.menu-btn span::after{top:6px}
+nav.open .menu-btn span{background:transparent}
+nav.open .menu-btn span::before{transform:translateY(6px) rotate(45deg)}
+nav.open .menu-btn span::after{transform:translateY(-6px) rotate(-45deg)}
+@media(max-width:860px){nav ul{display:none}.menu-btn{display:grid}
+nav.open{background:var(--cream)}
+nav.open ul{display:flex;flex-direction:column;gap:0;position:absolute;top:72px;left:0;right:0;background:var(--cream);padding:8px 5vw 20px;box-shadow:0 18px 30px rgba(42,18,40,.12)}
+nav.open ul a{display:block;padding:14px 0;font:500 24px "Bodoni Moda",serif;border-bottom:1px solid rgba(42,18,40,.1)}}
+.hero{min-height:100vh;display:grid;align-items:center;padding:96px 0 40px;overflow:hidden}
+.hero .glow{position:absolute;right:6%;top:50%;width:min(620px,60vw);aspect-ratio:1;transform:translateY(-50%);border-radius:50%;background:radial-gradient(circle,rgba(233,167,59,.5),rgba(233,167,59,0) 66%)}
+.hero .wrap{width:100%}
+.hero .copy{max-width:560px}
+.hero h1{font-size:clamp(50px,7.4vw,108px)}
+.hero h1 em{font-style:italic}
+.hero p{font-size:18px;color:var(--muted);margin:22px 0 30px;max-width:30em}
+.meta{display:flex;gap:28px;margin-top:34px;color:var(--muted);font-size:14px;flex-wrap:wrap}
+.meta b{display:block;font:500 26px "Bodoni Moda",serif;color:var(--ink)}
+.hint{position:absolute;right:20%;bottom:6%;font-size:13px;color:var(--muted);z-index:6}
+#mist{position:fixed;inset:0;width:100%;height:100%;z-index:7;pointer-events:none;transition:opacity .35s}
+#tap{position:absolute;right:12%;top:18%;width:24%;height:64%;z-index:6;background:none;border:0;cursor:pointer}
+.fallback{display:none}
+.no3d .fallback{display:block;position:absolute;right:10%;top:50%;transform:translateY(-50%);width:min(280px,30vw)}
+@media(max-width:860px){.hero{align-items:end;padding-top:62vh}.hero .glow{right:50%;top:30%;transform:translate(50%,-50%)}.hint{right:50%;transform:translateX(50%);bottom:auto;top:56vh}#tap{right:25%;top:14%;width:50%;height:40%}}
+</style>
+<nav id="nav"><div class="wrap">
+  <a class="logo" href="#top">SAFFRA</a>
+  <ul id="navlinks"><li><a href="#notes">Notes</a></li><li><a href="#shop">Collection</a></li><li><a href="#finder">Scent finder</a></li><li><a href="#boxed">Gifting</a></li><li><a href="#faq">FAQ</a></li></ul>
+  <button class="menu-btn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="navlinks"><span></span></button>
+  <a class="btn" href="#shop">Shop now</a>
+</div></nav>
+<canvas id="mist" aria-hidden="true"></canvas>
+<header class="hero" id="top" data-state="hero">
+  <div class="glow"></div>
+  <div class="wrap">
+    <div class="copy">
+      <h1>Wear the<br><em>evening.</em></h1>
+      <p>Saffron, mogra and Mysore sandalwood, slow-blended into eau de parfum that stays with you long after the lamps go down.</p>
+      <a class="btn" href="#shop">Find your scent <span aria-hidden="true">→</span></a>
+      <div class="meta"><span><b>3</b>signature scents</span><span><b>12h</b>lasting wear</span><span><b>100%</b>vegan</span></div>
+    </div>
+  </div>
+  <button id="tap" aria-label="Spray the perfume"></button>
+  <span class="hint">Tap the bottle · drag to turn it</span>
+  <svg class="fallback" viewBox="0 0 200 330" aria-hidden="true"><rect x="66" y="6" width="68" height="58" rx="8" fill="#d9a441"/><rect x="86" y="62" width="28" height="22" fill="#d9a441"/><rect x="26" y="84" width="148" height="236" rx="30" fill="#f3e3c2" stroke="#c9a46a"/><rect x="34" y="134" width="132" height="178" rx="24" fill="#e3a12f"/><rect x="62" y="186" width="76" height="58" fill="#2a1228"/></svg>
+</header>
+
+<style>
+.marquee{background:var(--plum);color:var(--saff2);overflow:hidden;padding:18px 0;z-index:6}
+.marquee div{display:flex;gap:48px;width:max-content;animation:mq 28s linear infinite;font:500 italic 26px "Bodoni Moda",serif;white-space:nowrap;align-items:center}
+.marquee span{display:inline-flex;align-items:center;gap:14px}
+.marquee span img{width:40px;height:40px;border-radius:50%;object-fit:cover;flex:none;border:1px solid rgba(244,200,104,.35)}
+.marquee span::after{content:"✦";margin-left:34px;font-style:normal;font-size:16px;vertical-align:middle}
+@keyframes mq{to{transform:translateX(-50%)}}
+</style>
+<div class="marquee" aria-label="Ingredients: Kashmiri saffron, mogra, Mysore sandalwood, tuberose, vetiver, amber, white musk, cardamom"><div id="mq"></div></div>
+
+<style>
+.notes{background:var(--saff2)}
+.notes .pin{min-height:100vh;display:grid;align-items:center;padding:90px 0 60px}
+.notes h2{font-size:clamp(38px,5vw,64px);text-align:center}
+.notes .sub{color:var(--plum2);max-width:34em;margin:14px auto 0;text-align:center}
+.scene{position:relative;max-width:1000px;height:min(60vh,520px);margin:20px auto 0}
+.ing{position:absolute;width:min(150px,18vw);height:auto;object-fit:contain;filter:drop-shadow(0 18px 24px rgba(42,18,40,.22))}
+.ing.s{left:8%;top:0}.ing.j{right:8%;top:2%}.ing.w{right:10%;bottom:0}
+.tag{position:absolute;background:#fff;border-radius:16px;padding:12px 16px;box-shadow:0 12px 30px rgba(42,18,40,.12);max-width:290px;font-size:14px;display:flex;gap:12px;align-items:center}
+.tag img{width:56px;height:56px;border-radius:50%;object-fit:cover;flex:none}
+.tag b{display:block;font:500 20px "Bodoni Moda",serif}
+.tag small{color:var(--muted)}
+.tag.s{left:0;top:36%}.tag.j{right:0;top:40%}.tag.w{left:4%;bottom:2%}
+@media(max-width:860px){.notes .pin{padding-top:60vh}.scene{height:auto;display:grid;gap:12px}.ing,.tag{position:static}.ing{display:none}.tag{max-width:none}}
+</style>
+<section class="notes" id="notes" data-state="notes"><div class="pin"><div class="wrap">
+  <h2>Three notes, one evening.</h2>
+  <p class="sub">Every SAFFRA scent is built in layers. Keep scrolling and watch Kesar Gold come together.</p>
+  <div class="scene">
+    <img class="ing s" src="assets/img/cut-saffron.webp" alt="Kashmiri saffron threads" width="150" height="150" loading="lazy">
+    <img class="ing j" src="assets/img/cut-mogra.webp" alt="Fresh mogra jasmine blossoms" width="150" height="150" loading="lazy">
+    <img class="ing w" src="assets/img/cut-sandalwood.webp" alt="Mysore sandalwood sticks" width="150" height="150" loading="lazy">
+    <div class="tag s"><img src="assets/img/ing-saffron.webp" alt="" width="56" height="56" loading="lazy"><div><small>Top note</small><b>Kashmiri kesar</b>Warm and honeyed, the first thing you notice.</div></div>
+    <div class="tag j"><img src="assets/img/ing-mogra.webp" alt="" width="56" height="56" loading="lazy"><div><small>Heart note</small><b>Mogra</b>Night-blooming jasmine, picked at dusk.</div></div>
+    <div class="tag w"><img src="assets/img/ing-sandalwood.webp" alt="" width="56" height="56" loading="lazy"><div><small>Base note</small><b>Mysore sandalwood</b>Creamy and woody, it lasts into the morning.</div></div>
+  </div>
+</div></div></section>
+
+<style>
+.shop{padding:110px 0 90px;z-index:8;background:var(--cream)}
+.head{display:flex;justify-content:space-between;align-items:end;gap:20px;flex-wrap:wrap}
+.shop h2,.finder h2,.ritual h2,.atelier h2,.faq h2{font-size:clamp(38px,5vw,64px)}
+.size{display:inline-flex;background:#fff;border-radius:999px;padding:5px;box-shadow:0 6px 20px rgba(42,18,40,.08)}
+.size button{min-height:44px;padding:0 22px;border:0;border-radius:999px;background:none;font:700 15px Manrope,sans-serif;color:var(--muted);cursor:pointer}
+.size button[aria-pressed=true]{background:var(--plum);color:#fff}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:22px;margin-top:40px}
+.card{background:#fff;border-radius:26px;padding:20px;display:flex;flex-direction:column;gap:8px;box-shadow:0 18px 40px rgba(42,18,40,.07);transition:transform .4s}
+.card:hover{transform:translateY(-6px)}
+.card .art{aspect-ratio:4/5;border-radius:18px;overflow:hidden;display:grid;place-items:center;position:relative;background-size:cover;background-position:center}
+.card .art::before{content:"";position:absolute;inset:0;background:inherit;opacity:.35;pointer-events:none}
+.card .art img{width:100%;height:100%;object-fit:cover;transition:transform .6s;position:relative;z-index:1}
+.card:hover .art img{transform:scale(1.05) rotate(-2deg)}
+.card h3{font-size:28px;margin-top:6px}
+.card p{margin:0;color:var(--muted);font-size:15px}
+.card .row{display:flex;justify-content:space-between;align-items:center;margin-top:auto;padding-top:8px}
+.card .price{font:500 24px "Bodoni Moda",serif}
+.card .btn{min-height:44px;padding:0 18px}
+.demo{font-size:13px;color:var(--muted);margin-top:18px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,140%);opacity:0;background:var(--plum);color:#fff;padding:14px 22px;border-radius:14px;z-index:30;transition:transform .35s,opacity .35s;font-weight:500}
+#toast.on{transform:translate(-50%,0);opacity:1}
+</style>
+<section class="shop" id="shop" data-state="shop"><div class="wrap">
+  <div class="head"><h2>The collection.</h2>
+    <div class="size" role="group" aria-label="Bottle size"><button id="s50" aria-pressed="true">50 ml</button><button id="s100" aria-pressed="false">100 ml</button></div></div>
+  <div class="cards" id="cards"></div>
+  <p class="demo">Sample products and prices for this demo concept.</p>
+</div></section>
+<div id="toast" role="status"></div>
+
+<style>
+.finder{background:#efe2cb;padding:110px 0}
+.finder .box{max-width:560px}
+.finder .q{margin-top:28px}
+.finder .q b{display:block;font:500 22px "Bodoni Moda",serif;margin-bottom:10px}
+.opts{display:flex;gap:10px;flex-wrap:wrap}
+.opts button{min-height:44px;padding:0 18px;border-radius:999px;border:2px solid var(--plum);background:transparent;font:700 15px Manrope,sans-serif;color:var(--plum);cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.opts button svg,.opts button .ico{width:18px;height:18px;flex:none}
+.opts button[aria-pressed=true]{background:var(--plum);color:#fff}
+#result{margin-top:30px;padding:22px;border-radius:20px;background:#fff;box-shadow:0 14px 34px rgba(42,18,40,.08);min-height:96px}
+#result b{font:500 30px "Bodoni Moda",serif;display:block}
+@media(max-width:860px){.finder{padding-top:58vh}}
+</style>
+<section class="finder" id="finder" data-state="finder"><div class="wrap"><div class="box">
+  <h2>Find your scent.</h2>
+  <p style="color:var(--muted)">Three quick questions. The bottle changes as you answer.</p>
+  <div class="q"><b>When will you wear it most?</b><div class="opts" data-q="0"><button data-v="k"><span class="ico" style="mask:url('assets/icons/moon.svg') center/contain no-repeat;-webkit-mask:url('assets/icons/moon.svg') center/contain no-repeat;background:currentColor" aria-hidden="true"></span>Evenings out</button><button data-v="m"><span class="ico" style="mask:url('assets/icons/sparkles.svg') center/contain no-repeat;-webkit-mask:url('assets/icons/sparkles.svg') center/contain no-repeat;background:currentColor" aria-hidden="true"></span>Weddings and festivals</button><button data-v="w"><span class="ico" style="mask:url('assets/icons/sun.svg') center/contain no-repeat;-webkit-mask:url('assets/icons/sun.svg') center/contain no-repeat;background:currentColor" aria-hidden="true"></span>Every day</button></div></div>
+  <div class="q"><b>Pick a feeling.</b><div class="opts" data-q="1"><button data-v="k"><span class="ico" style="mask:url('assets/icons/flame.svg') center/contain no-repeat;-webkit-mask:url('assets/icons/flame.svg') center/contain no-repeat;background:currentColor" aria-hidden="true"></span>Warm</button><button data-v="m"><span class="ico" style="mask:url('assets/icons/flower.svg') center/contain no-repeat;-webkit-mask:url('assets/icons/flower.svg') center/contain no-repeat;background:currentColor" aria-hidden="true"></span>Fresh and floral</button><button data-v="w"><span class="ico" style="mask:url('assets/icons/leaf.svg') center/contain no-repeat;-webkit-mask:url('assets/icons/leaf.svg') center/contain no-repeat;background:currentColor" aria-hidden="true"></span>Calm</button></div></div>
+  <div class="q"><b>How strong should it be?</b><div class="opts" data-q="2"><button data-v="k"><span class="ico" style="mask:url('assets/icons/waves.svg') center/contain no-repeat;-webkit-mask:url('assets/icons/waves.svg') center/contain no-repeat;background:currentColor" aria-hidden="true"></span>Noticed across the room</button><button data-v="m"><span class="ico" style="mask:url('assets/icons/feather.svg') center/contain no-repeat;-webkit-mask:url('assets/icons/feather.svg') center/contain no-repeat;background:currentColor" aria-hidden="true"></span>Close and soft</button><button data-v="w"><span class="ico" style="mask:url('assets/icons/circle-half.svg') center/contain no-repeat;-webkit-mask:url('assets/icons/circle-half.svg') center/contain no-repeat;background:currentColor" aria-hidden="true"></span>Somewhere between</button></div></div>
+  <div id="result" role="status"><span style="color:var(--muted)">Your match appears here.</span></div>
+</div></div></section>
+
+<style>
+.boxed{background:var(--plum);color:#f6eedf}
+.boxed .pin{min-height:100vh;display:grid;align-items:center;padding:90px 0}
+.boxed .txt{max-width:520px}
+.boxed h2{font-size:clamp(40px,5.2vw,70px)}
+.boxed .lead{color:#d9c6d4;margin:18px 0 26px}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+.steps li{display:flex;gap:14px;align-items:flex-start;padding:14px 16px;border-radius:16px;background:rgba(255,255,255,.05);opacity:.45;transition:opacity .4s,background .4s}
+.steps li.on{opacity:1;background:rgba(244,200,104,.12)}
+.steps .step-img{flex:none;width:64px;height:64px;border-radius:14px;object-fit:cover;border:2px solid rgba(244,200,104,.35)}
+.steps b{display:block;font:500 20px "Bodoni Moda",serif;color:#fff}
+.steps span{color:#cdb8c8;font-size:15px}
+@media(max-width:860px){.boxed .pin{padding-top:58vh}}
+</style>
+<section class="boxed" id="boxed" data-state="boxed"><div class="pin"><div class="wrap"><div class="txt">
+  <h2>Boxed by hand.</h2>
+  <p class="lead">Every bottle is filled, capped and wrapped in our Hyderabad atelier, then sent out in a keepsake box made for gifting.</p>
+  <ol class="steps" id="steps">
+    <li class="on"><img class="step-img" src="assets/img/step-pour.webp" alt="Pouring golden perfume into a flacon" width="64" height="64" loading="lazy"><div><b>Hand-poured</b><span>Small batches, rested for six weeks before bottling.</span></div></li>
+    <li><img class="step-img" src="assets/img/step-cap.webp" alt="Brushed brass cap beside a glass bottle" width="64" height="64" loading="lazy"><div><b>Capped and sealed</b><span>A weighted brass cap, screwed down so nothing escapes in transit.</span></div></li>
+    <li><img class="step-img" src="assets/img/step-gift.webp" alt="Aubergine keepsake gift box" width="64" height="64" loading="lazy"><div><b>Wrapped to gift</b><span>A rigid box in aubergine and gold, ready to give.</span></div></li>
+  </ol>
+</div></div></div></section>
+
+<style>
+.ritual{background:var(--saff2);overflow:hidden;z-index:8}
+.ritual .pin{min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding:90px 0 60px}
+.track{display:flex;gap:24px;padding:36px 24px 10px max(24px,calc((100vw - 1240px)/2 + 24px));width:max-content}
+.panel{width:min(400px,78vw);min-height:380px;border-radius:28px;padding:20px 24px 28px;display:flex;flex-direction:column;justify-content:space-between;gap:18px;background:#fff8ec;box-shadow:0 20px 40px rgba(42,18,40,.1)}
+.panel img{width:100%;height:180px;border-radius:18px;object-fit:cover}
+.panel h3{font-size:32px}
+.panel p{margin:8px 0 0;color:var(--muted)}
+@media(max-width:860px){.track{overflow-x:auto;scroll-snap-type:x mandatory;width:auto}.panel{scroll-snap-align:start;flex:none}}
+</style>
+<section class="ritual" id="ritual" data-state="out"><div class="pin">
+  <div class="wrap"><h2>The ritual.</h2><p style="color:var(--plum2);margin:10px 0 0">Four small habits that make a scent last all evening.</p></div>
+  <div class="track" id="track"></div>
+</div></section>
+
+<style>
+.atelier{padding:110px 0;background:var(--cream);z-index:8}
+.atelier .lead{color:var(--muted);max-width:36em;margin:16px 0 0}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:22px;margin-top:44px}
+.fact{border-radius:26px;padding:28px;min-height:260px;display:flex;flex-direction:column;justify-content:flex-end;position:relative;overflow:hidden;color:#f6eedf;background-size:cover;background-position:center}
+.fact::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(42,18,40,.18) 0%,rgba(42,18,40,.82) 100%)}
+.fact>*{position:relative;z-index:1}
+.fact b{display:block;font:500 64px "Bodoni Moda",serif;line-height:1}
+.fact>span{font-size:15px;margin-top:8px}
+</style>
+<section class="atelier" id="atelier" data-state="out"><div class="wrap">
+  <h2>Made slowly, in small batches.</h2>
+  <p class="lead">Our perfumers work with growers they know by name, from saffron fields in Pampore to mogra gardens outside Madurai.</p>
+  <div class="facts">
+    <div class="fact" style="background-image:url('assets/img/atelier-saffron.webp')"><b><span class="count" data-to="6">0</span> weeks</b><span>of resting before each batch is bottled.</span></div>
+    <div class="fact" style="background-image:url('assets/img/atelier-mogra.webp')"><b><span class="count" data-to="12">0</span> hours</b><span>of wear from a single spray on skin.</span></div>
+    <div class="fact" style="background-image:url('assets/img/atelier-still.webp')"><b><span class="count" data-to="400">0</span> ml</b><span>poured per batch, so every bottle is fresh.</span></div>
+  </div>
+  <p class="demo">Sample brand story for this demo concept.</p>
+</div></section>
+
+<style>
+.faq{padding:30px 0 110px;background:var(--cream);z-index:8}
+.faq details{border-bottom:1px solid rgba(42,18,40,.15);padding:18px 0}
+.faq summary{cursor:pointer;font:500 22px "Bodoni Moda",serif;list-style:none;display:flex;justify-content:space-between;gap:16px;min-height:44px;align-items:center}
+.faq .q-title{display:inline-flex;align-items:center;gap:12px}
+.faq .q-title .ico{width:20px;height:20px;color:var(--plum);flex:none}
+.faq summary::after{content:"+";font-family:Manrope;font-size:26px;transition:transform .3s}
+.faq details[open] summary::after{transform:rotate(45deg)}
+.faq p{color:var(--muted);margin:10px 0 0;max-width:46em}
+.faq .list{margin-top:26px;max-width:860px}
+</style>
+<section class="faq" id="faq" data-state="out"><div class="wrap">
+  <h2>Questions, answered.</h2>
+  <div class="list" id="faqList"></div>
+</div></section>
+
+<style>
+.cta{background:linear-gradient(rgba(233,167,59,.84),rgba(233,167,59,.84)),url('assets/img/cta-bg.webp') center/cover no-repeat;padding:100px 0;text-align:center;z-index:8}
+.cta h2{font-size:clamp(40px,6vw,80px)}
+.cta p{max-width:32em;margin:16px auto 28px;color:var(--plum2)}
+.cta form{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.cta input{min-height:50px;width:min(340px,100%);border-radius:999px;border:2px solid var(--plum);background:#fff8ec;padding:0 22px;font:16px Manrope,sans-serif}
+#fmsg{min-height:24px;margin-top:14px;font-weight:700}
+footer{background:var(--plum);color:#d9c6d4;padding:48px 0 32px;font-size:14px;position:relative;z-index:8}
+footer .wrap{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap;align-items:center}
+footer .logo{color:#f4c868}
+</style>
+<section class="cta" data-state="out"><div class="wrap">
+  <h2>Find the one that stays.</h2>
+  <p>Get a sample set of all three scents with your first order, and early access to the winter edition.</p>
+  <form id="form"><label for="em" style="position:absolute;left:-9999px">Email</label><input id="em" type="email" required placeholder="you@email.com"><button class="btn" type="submit">Join the list</button></form>
+  <div id="fmsg" role="status"></div>
+</div></section>
+<footer><div class="wrap">
+  <a class="logo" href="#top">SAFFRA</a>
+  <span>SAFFRA is a demo concept designed and built by <b>MadTech Solutions</b>. We make anything digital.</span>
+  <span>madtechsolutions.in@gmail.com</span>
+  <a href="credits.html" style="color:#d9c6d4;display:inline-flex;align-items:center;min-height:44px;padding:0 4px">Photo credits</a>
+</div></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+window.SAFFRA = { reduce };
+const scents = [
+  { id: 'k', name: 'Kesar Gold', notes: 'Saffron, mogra, sandalwood', liquid: '#e39a22', bg: '#fbe6b8', tex: 'assets/img/tex-kesar.webp', p: [2450, 3950], line: 'Warm saffron over mogra, settling into sandalwood.' },
+  { id: 'm', name: 'Mogra Nights', notes: 'Jasmine, tuberose, white musk', liquid: '#e58e9c', bg: '#f6dde0', tex: 'assets/img/tex-mogra.webp', p: [2250, 3650], line: 'Fresh night jasmine and tuberose with a soft musk trail.' },
+  { id: 'w', name: 'Mysore Wood', notes: 'Sandalwood, vetiver, amber', liquid: '#8e5426', bg: '#ead7bf', tex: 'assets/img/tex-mysore.webp', p: [2650, 4250], line: 'Creamy sandalwood and vetiver, calm and close to skin.' }
+];
+SAFFRA.scents = scents;
+const inr = n => '₹' + n.toLocaleString('en-IN');
+let size = 0;
+SAFFRA.shots = {};
+function renderCards() {
+  $('#cards').innerHTML = scents.map(s => `<article class="card"><div class="art" style="background-color:${s.bg};background-image:url('${s.tex}')">${SAFFRA.shots[s.id] ? `<img src="${SAFFRA.shots[s.id]}" alt="${s.name} bottle">` : ''}</div>
+    <h3>${s.name}</h3><p>${s.notes}</p><div class="row"><span class="price">${inr(s.p[size])}</span>
+    <button class="btn" data-n="${s.name}">Add to bag</button></div></article>`).join('');
+}
+SAFFRA.renderCards = renderCards;
+renderCards();
+const toast = $('#toast'); let tt;
+function say(m) { toast.textContent = m; toast.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => toast.classList.remove('on'), 2400); }
+$('#cards').addEventListener('click', e => { const b = e.target.closest('button'); if (b) say(`${b.dataset.n} (${size ? 100 : 50} ml) added. This is a demo shop.`); });
+function setSize(i) { size = i; $('#s50').setAttribute('aria-pressed', i === 0); $('#s100').setAttribute('aria-pressed', i === 1); renderCards(); }
+$('#s50').addEventListener('click', () => setSize(0));
+$('#s100').addEventListener('click', () => setSize(1));
+$('#form').addEventListener('submit', e => { e.preventDefault(); $('#fmsg').textContent = 'Thank you. This is a demo, so no email was stored.'; e.target.reset(); });
+const nav = $('#nav');
+{ const mb = nav.querySelector('.menu-btn');
+  const setMenu = o => { nav.classList.toggle('open', o); mb.setAttribute('aria-expanded', o); mb.setAttribute('aria-label', o ? 'Close menu' : 'Open menu'); };
+  mb.addEventListener('click', () => setMenu(!nav.classList.contains('open')));
+  nav.querySelectorAll('ul a').forEach(a => a.addEventListener('click', () => setMenu(false)));
+  addEventListener('keydown', e => { if (e.key === 'Escape') setMenu(false); }); }
+addEventListener('scroll', () => nav.classList.toggle('solid', scrollY > 40), { passive: true });
+
+const ing = [
+  ['Kashmiri saffron', 'assets/img/ing-saffron.webp'],
+  ['Mogra', 'assets/img/ing-mogra.webp'],
+  ['Mysore sandalwood', 'assets/img/ing-sandalwood.webp'],
+  ['Tuberose', 'assets/img/ing-tuberose.webp'],
+  ['Vetiver', 'assets/img/ing-vetiver.webp'],
+  ['Amber', 'assets/img/ing-amber.webp'],
+  ['White musk', 'assets/img/ing-musk.webp'],
+  ['Green cardamom', 'assets/img/ing-cardamom.webp']
+];
+$('#mq').innerHTML = [...ing, ...ing].map(([t, src]) => `<span><img src="${src}" alt="" width="40" height="40" loading="lazy">${t}</span>`).join('');
+
+const rituals = [
+  ['Spray on pulse points', 'Wrists, the base of the throat and behind the ears. Warm skin lifts the scent.', 'assets/img/ritual-spray.webp', 'Spraying perfume on a wrist'],
+  ['Never rub it in', 'Rubbing crushes the top notes. Let it dry on its own for thirty seconds.', 'assets/img/ritual-wrists.webp', 'Wrists resting beside a perfume bottle'],
+  ['Layer for longer wear', 'A little unscented moisturiser first gives the oils something to hold on to.', 'assets/img/ritual-layer.webp', 'Moisturiser jar beside a perfume bottle'],
+  ['Keep it cool and dark', 'Store the bottle in its box, away from sunlight and bathroom steam.', 'assets/img/ritual-store.webp', 'Perfume bottle stored in a velvet-lined box']
+];
+$('#track').innerHTML = rituals.map(r => `<article class="panel"><img src="${r[2]}" alt="${r[3]}" width="352" height="180" loading="lazy"><div><h3>${r[0]}</h3><p>${r[1]}</p></div></article>`).join('');
+
+const faqs = [
+  ['How long does it last?', 'Around 10 to 12 hours on skin for the eau de parfum, and longer on clothes.', 'clock'],
+  ['Is it safe for sensitive skin?', 'The formulas are free of animal-derived ingredients. As with any fragrance, test a little on your wrist first.', 'shield-check'],
+  ['Can I try before buying a full bottle?', 'Yes. The discovery set has 2 ml of each scent, and its price comes off your first full bottle.', 'package-open'],
+  ['Do you ship across India?', 'Yes, with free shipping on orders above ₹2,000 and delivery in 3 to 6 days.', 'truck']
+];
+$('#faqList').innerHTML = faqs.map(f => `<details><summary><span class="q-title"><span class="ico" style="mask:url('assets/icons/${f[2]}.svg') center/contain no-repeat;-webkit-mask:url('assets/icons/${f[2]}.svg') center/contain no-repeat;background:currentColor" aria-hidden="true"></span>${f[0]}</span></summary><p>${f[1]}</p></details>`).join('');
+
+// scent finder
+const answers = [null, null, null];
+document.querySelectorAll('.opts').forEach(g => g.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  g.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  answers[+g.dataset.q] = b.dataset.v;
+  const tally = {}; answers.filter(Boolean).forEach(v => tally[v] = (tally[v] || 0) + 1);
+  const best = Object.entries(tally).sort((a, b) => b[1] - a[1])[0][0];
+  const s = scents.find(x => x.id === best);
+  $('#result').innerHTML = `<small style="color:var(--muted)">${answers.every(Boolean) ? 'Your match' : 'Leaning towards'}</small><b>${s.name}</b>${s.line} <a href="#shop" style="font-weight:700">See it in the collection →</a>`;
+  if (SAFFRA.setScent) SAFFRA.setScent(s.id);
+}));
+
+// counters
+const counters = document.querySelectorAll('.count');
+const io = new IntersectionObserver(es => es.forEach(en => {
+  if (!en.isIntersecting) return; io.unobserve(en.target);
+  const to = +en.target.dataset.to, t0 = performance.now();
+  const step = t => { const k = Math.min((t - t0) / 1400, 1); en.target.textContent = Math.round(to * (1 - (1 - k) ** 3)); if (k < 1) requestAnimationFrame(step); };
+  reduce ? en.target.textContent = to : requestAnimationFrame(step);
+}), { threshold: .5 });
+counters.forEach(c => io.observe(c));
+
+// steps highlight
+const steps = [...document.querySelectorAll('#steps li')];
+SAFFRA.stepOn = i => steps.forEach((li, k) => li.classList.toggle('on', k <= i));
+
+// mist
+const cv = $('#mist'), cx = cv.getContext('2d');
+let parts = [], running = false;
+function fit() { cv.width = innerWidth * devicePixelRatio; cv.height = innerHeight * devicePixelRatio; }
+fit(); addEventListener('resize', fit);
+addEventListener('scroll', () => { cv.style.opacity = scrollY > innerHeight * .35 ? 0 : 1; }, { passive: true });
+SAFFRA.spray = (x, y) => {
+  if (reduce) return;
+  x *= devicePixelRatio; y *= devicePixelRatio;
+  for (let i = 0; i < 180; i++) {
+    const a = Math.PI * (1.02 + Math.random() * .28), v = (2 + Math.random() * 7) * devicePixelRatio;
+    parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v * .6, r: (2 + Math.random() * 6) * devicePixelRatio, life: 1, gold: Math.random() < .35 });
+  }
+  if (!running) { running = true; requestAnimationFrame(tick); }
+};
+function tick() {
+  cx.clearRect(0, 0, cv.width, cv.height);
+  parts = parts.filter(p => p.life > 0);
+  for (const p of parts) {
+    p.x += p.vx; p.y += p.vy; p.vx *= .965; p.vy = p.vy * .965 - .03; p.r *= 1.012; p.life -= .011;
+    cx.fillStyle = p.gold ? `rgba(244,200,104,${p.life * .45})` : `rgba(255,255,255,${p.life * .6})`;
+    cx.beginPath(); cx.arc(p.x, p.y, p.r, 0, 7); cx.fill();
+  }
+  if (parts.length) requestAnimationFrame(tick); else { running = false; cx.clearRect(0, 0, cv.width, cv.height); }
+}
+
+// GSAP section motion (2D parts)
+if (window.gsap && window.ScrollTrigger && !reduce) {
+  gsap.registerPlugin(ScrollTrigger);
+  SAFFRA.ST = ScrollTrigger;
+  gsap.timeline().from('.hero h1', { y: 50, opacity: 0, duration: 1, ease: 'power3.out' })
+    .from('.hero .copy p, .hero .copy .btn, .hero .meta', { y: 24, opacity: 0, stagger: .1, duration: .7 }, '-=.5')
+    .from('.hero .glow', { scale: .3, opacity: 0, duration: 1.2 }, 0);
+  gsap.to('.hero .copy', { y: -90, opacity: .15, scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true } });
+  const mm = gsap.matchMedia();
+  mm.add('(min-width: 861px)', () => {
+    const t = gsap.timeline({ scrollTrigger: { trigger: '.notes .pin', start: 'top top', end: '+=1500', pin: true, scrub: 1, onUpdate: s => SAFFRA.notesP = s.progress } });
+    t.from('.ing.s', { x: -400, y: -200, rotation: -90, opacity: 0, duration: 1 })
+     .from('.tag.s', { x: -40, opacity: 0, duration: .6 })
+     .from('.ing.j', { x: 400, y: -160, rotation: 120, opacity: 0, duration: 1 })
+     .from('.tag.j', { x: 40, opacity: 0, duration: .6 })
+     .from('.ing.w', { x: 300, y: 260, rotation: 40, opacity: 0, duration: 1 })
+     .from('.tag.w', { x: -40, opacity: 0, duration: .6 });
+    ScrollTrigger.create({ trigger: '.boxed .pin', start: 'top top', end: '+=1700', pin: true, scrub: 1,
+      onUpdate: s => { SAFFRA.boxP = s.progress; SAFFRA.stepOn(s.progress < .34 ? 0 : s.progress < .7 ? 1 : 2); } });
+    const track = $('#track');
+    gsap.to(track, { x: () => -(track.scrollWidth - innerWidth + 48), ease: 'none',
+      scrollTrigger: { trigger: '.ritual .pin', start: 'top top', end: () => '+=' + track.scrollWidth, pin: true, scrub: 1, invalidateOnRefresh: true } });
+  });
+  mm.add('(max-width: 860px)', () => {
+    ScrollTrigger.create({ trigger: '#notes', start: 'top 80%', end: 'bottom 20%', onUpdate: s => SAFFRA.notesP = s.progress });
+    ScrollTrigger.create({ trigger: '#boxed', start: 'top 70%', end: 'bottom 60%', scrub: true,
+      onUpdate: s => { SAFFRA.boxP = s.progress; SAFFRA.stepOn(s.progress < .34 ? 0 : s.progress < .7 ? 1 : 2); } });
+  });
+  gsap.utils.toArray('.card, .fact, .panel, .faq details').forEach(el => gsap.from(el, { y: 60, opacity: 0, duration: .8, ease: 'power3.out', scrollTrigger: { trigger: el, start: 'top 90%' } }));
+} else { SAFFRA.stepOn(2); SAFFRA.boxP = 1; SAFFRA.notesP = 1; }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+const S = window.SAFFRA;
+try {
+const canvas = document.getElementById('gl');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.6));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(30, 1, .1, 100);
+camera.position.set(0, 0, 12);
+function envFor(r) { const pm = new THREE.PMREMGenerator(r); return pm.fromScene(new RoomEnvironment(r), .04).texture; }
+scene.environment = envFor(renderer);
+const key = new THREE.DirectionalLight(0xfff1d6, 2.2); key.position.set(4, 6, 6); scene.add(key);
+const rim = new THREE.DirectionalLight(0xf4c868, 1.6); rim.position.set(-6, 2, -4); scene.add(rim);
+
+// label texture
+const lc = document.createElement('canvas'); lc.width = 512; lc.height = 300;
+const ltex = new THREE.CanvasTexture(lc); ltex.colorSpace = THREE.SRGBColorSpace; ltex.anisotropy = 8;
+function drawLabel(name) {
+  const g = lc.getContext('2d');
+  g.fillStyle = '#2a1228'; g.fillRect(0, 0, 512, 300);
+  g.strokeStyle = '#d9a441'; g.lineWidth = 4; g.strokeRect(14, 14, 484, 272);
+  g.fillStyle = '#f4c868'; g.textAlign = 'center';
+  g.font = '500 92px "Bodoni Moda", Georgia, serif'; g.fillText('SAFFRA', 256, 150);
+  g.font = '700 26px Manrope, sans-serif'; g.fillStyle = '#f6eedf';
+  g.fillText(name.toUpperCase().split('').join(' '), 256, 205);
+  g.font = '500 20px Manrope, sans-serif'; g.fillStyle = '#d9c6d4'; g.fillText('EAU DE PARFUM · 50 ML', 256, 250);
+  ltex.needsUpdate = true;
+}
+drawLabel('Kesar Gold');
+document.fonts && document.fonts.ready.then(() => drawLabel(cur.name));
+
+// bottle
+const gold = new THREE.MeshPhysicalMaterial({ color: 0xd8a64a, metalness: 1, roughness: .22, clearcoat: .6 });
+const glass = new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 0, roughness: .04, transmission: 1, thickness: .9, ior: 1.5, clearcoat: 1, clearcoatRoughness: .05, attenuationColor: new THREE.Color(0xfff6e6), attenuationDistance: 3, envMapIntensity: 1.2 });
+const liquidM = new THREE.MeshPhysicalMaterial({ color: 0xe39a22, roughness: .12, clearcoat: 1, sheen: .5, envMapIntensity: .8 });
+function buildBottle() {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new RoundedBoxGeometry(1.7, 2.1, .95, 8, .22), glass); g.add(body);
+  const liq = new THREE.Mesh(new RoundedBoxGeometry(1.44, 1.62, .7, 6, .16), liquidM); liq.position.y = -.17; g.add(liq);
+  const base = new THREE.Mesh(new RoundedBoxGeometry(1.62, .16, .87, 4, .06), glass); base.position.y = -1.02; g.add(base);
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(.2, .24, .32, 32), gold); neck.position.y = 1.2; g.add(neck);
+  const collar = new THREE.Mesh(new THREE.CylinderGeometry(.3, .3, .08, 48), gold); collar.position.y = 1.08; g.add(collar);
+  const label = new THREE.Mesh(new THREE.PlaneGeometry(1.0, .586), new THREE.MeshPhysicalMaterial({ map: ltex, roughness: .5, clearcoat: .4 }));
+  label.position.set(0, -.12, .481); g.add(label);
+  const cap = new THREE.Group();
+  const capBody = new THREE.Mesh(new THREE.CylinderGeometry(.46, .46, .78, 8), gold); capBody.rotation.y = Math.PI / 8; cap.add(capBody);
+  const capTop = new THREE.Mesh(new THREE.CylinderGeometry(.36, .46, .1, 8), gold); capTop.position.y = .44; capTop.rotation.y = Math.PI / 8; cap.add(capTop);
+  cap.position.y = 1.72; g.add(cap);
+  return { g, cap, liq };
+}
+const B = buildBottle();
+const holder = new THREE.Group(); holder.add(B.g); scene.add(holder);
+
+// gift box halves + band (inside holder, around the bottle)
+const boxM = new THREE.MeshPhysicalMaterial({ color: 0x3b1a37, roughness: .55, clearcoat: .3, transparent: true, opacity: 0 });
+const halfL = new THREE.Mesh(new RoundedBoxGeometry(1.16, 3.7, 1.45, 4, .05), boxM);
+const halfR = new THREE.Mesh(new RoundedBoxGeometry(1.16, 3.7, 1.45, 4, .05), boxM);
+const trimM = new THREE.MeshPhysicalMaterial({ color: 0xd8a64a, metalness: 1, roughness: .3, transparent: true, opacity: 0 });
+const band = new THREE.Mesh(new THREE.BoxGeometry(2.36, .5, 1.5), trimM);
+const bandLabel = new THREE.Mesh(new THREE.PlaneGeometry(1.6, .94), new THREE.MeshBasicMaterial({ map: ltex, transparent: true, opacity: 0 }));
+const boxG = new THREE.Group(); boxG.add(halfL, halfR, band, bandLabel); boxG.position.y = .25; B.g.add(boxG);
+band.position.set(0, -.2, 0); bandLabel.position.set(0, .7, .74);
+
+let cur = S.scents[0];
+const target = new THREE.Color(cur.liquid);
+S.setScent = id => { cur = S.scents.find(s => s.id === id); target.set(cur.liquid); drawLabel(cur.name); spinBoost = 2.2; };
+let spinBoost = 0;
+
+// product shots for the cards, rendered from the same model
+(function shots() {
+  const w = 560, h = 700;
+  const r2 = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+  r2.setSize(w, h); r2.toneMapping = THREE.ACESFilmicToneMapping; r2.toneMappingExposure = 1.05;
+  const sc = new THREE.Scene(); sc.environment = envFor(r2);
+  const k2 = key.clone(), r3 = rim.clone(); sc.add(k2, r3);
+  const cam = new THREE.PerspectiveCamera(28, w / h, .1, 100); cam.position.set(0, .2, 11);
+  const m = buildBottle(); sc.add(m.g); m.g.rotation.y = -.45; m.g.rotation.x = .06; m.g.scale.setScalar(1.18); m.g.position.y = -.25;
+  for (const s of S.scents) { liquidM.color.set(s.liquid); drawLabel(s.name); r2.render(sc, cam); S.shots[s.id] = r2.domElement.toDataURL('image/png'); }
+  liquidM.color.set(cur.liquid); drawLabel(cur.name); r2.dispose(); S.renderCards();
+})();
+
+// per-section poses
+const wide = () => innerWidth > 860;
+const poses = {
+  hero: () => wide() ? { x: 2.45, y: -.15, s: 1.05 } : { x: 0, a: .34, s: .7 },
+  notes: () => wide() ? { x: 0, y: -1.15, s: .72 } : { x: 0, a: .32, s: .68 },
+  shop: () => ({ x: wide() ? 0 : 0, y: 7, s: .6 }),
+  finder: () => wide() ? { x: 2.5, y: -.1, s: 1 } : { x: 0, a: .29, s: .66 },
+  boxed: () => wide() ? { x: 2.3, y: -.35, s: .92 } : { x: 0, a: .29, s: .66 },
+  out: () => ({ x: 0, y: -8, s: .6 })
+};
+let state = 'hero', stateEl = null;
+const secs = [...document.querySelectorAll('[data-state]')];
+function pickState() {
+  const mid = innerHeight * .5; let best = 'hero';
+  let el = secs[0];
+  for (const s of secs) { const r = s.getBoundingClientRect(); if (r.top <= mid && r.bottom > mid) { best = s.dataset.state; el = s; } }
+  state = best; stateEl = el;
+}
+addEventListener('scroll', pickState, { passive: true });
+
+// drag to turn (hero)
+let drag = null, dragY = 0;
+const tap = document.getElementById('tap');
+tap.addEventListener('pointerdown', e => { drag = { x: e.clientX, r: dragY, moved: false }; tap.setPointerCapture(e.pointerId); });
+tap.addEventListener('pointermove', e => { if (!drag) return; const dx = e.clientX - drag.x; if (Math.abs(dx) > 4) drag.moved = true; dragY = drag.r + dx * .01; });
+tap.addEventListener('pointerup', () => { if (drag && !drag.moved) spray(); drag = null; });
+function spray() {
+  B.cap.position.y = 1.62;
+  const v = new THREE.Vector3(-.2, 1.25, .2); B.g.localToWorld(v); v.project(camera);
+  S.spray((v.x * .5 + .5) * innerWidth, (-v.y * .5 + .5) * innerHeight);
+}
+
+function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+resize(); addEventListener('resize', resize);
+
+// entrance: drop in
+holder.position.set(poses.hero().x, 9, 0); holder.scale.setScalar(poses.hero().s);
+const clock = new THREE.Clock(); let t = 0, vy = 0, landed = false, sprayed = false;
+const lerp = (a, b, k) => a + (b - a) * k;
+function loop() {
+  const dt = Math.min(clock.getDelta(), .05); t += dt;
+  const p = poses[state]();
+  if (p.a !== undefined && stateEl) { const vh = 2 * camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)); const sy = stateEl.getBoundingClientRect().top + p.a * innerHeight; p.y = (.5 - sy / innerHeight) * vh; }
+  const k = p.a !== undefined ? .3 : .06;
+  if (!landed) {
+    vy -= 30 * dt; holder.position.y += vy * dt;
+    if (holder.position.y < p.y) { holder.position.y = p.y; vy = -vy * .35; if (Math.abs(vy) < .6) { landed = true; } }
+    if (landed && !sprayed) { sprayed = true; setTimeout(spray, 250); }
+  } else {
+    holder.position.x = lerp(holder.position.x, p.x, k);
+    holder.position.y = lerp(holder.position.y, p.y + Math.sin(t * 1.3) * .06, k);
+  }
+  holder.scale.setScalar(lerp(holder.scale.x, p.s, .06));
+  // rotation by section
+  const np = S.notesP || 0;
+  let ry = -.35 + Math.sin(t * .6) * .25 + dragY;
+  if (state === 'notes') ry = np * Math.PI * 2 - .3;
+  if (state === 'boxed') ry = -.3 + Math.sin(t * .5) * .1;
+  spinBoost *= .96; ry += spinBoost;
+  B.g.rotation.y = lerp(B.g.rotation.y, ry, state === 'notes' ? .12 : .05);
+  B.g.rotation.z = lerp(B.g.rotation.z, state === 'hero' ? -.06 : 0, .05);
+  // cap: lifts off, then screws back on in the boxed section
+  const bp = state === 'boxed' ? (S.boxP || 0) : (state === 'out' ? 1 : 0);
+  const c1 = Math.min(bp / .35, 1);
+  const capLift = state === 'boxed' ? (1 - c1) * 1.3 : 0;
+  B.cap.position.y = lerp(B.cap.position.y, 1.72 + capLift, .2);
+  B.cap.rotation.y = state === 'boxed' ? (1 - c1) * Math.PI * 4 : lerp(B.cap.rotation.y, 0, .1);
+  // box closes
+  const c2 = Math.min(Math.max((bp - .4) / .4, 0), 1), c3 = Math.min(Math.max((bp - .8) / .2, 0), 1);
+  const showBox = state === 'boxed' && bp > .4;
+  boxG.visible = showBox;
+  halfL.position.x = -.59 - (1 - c2) * 2.6; halfR.position.x = .59 + (1 - c2) * 2.6;
+  boxM.opacity = c2; trimM.opacity = c3; bandLabel.material.opacity = c3;
+  // liquid colour
+  liquidM.color.lerp(target, .06);
+  renderer.render(scene, camera);
+  requestAnimationFrame(loop);
+}
+pickState(); loop();
+} catch (e) { document.documentElement.classList.add('no3d'); console.warn('3D unavailable', e); }
+</script>
+</body>
+</html>
