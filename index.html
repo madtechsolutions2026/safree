@@ -185,7 +185,16 @@ nav.open ul a{display:block;padding:14px 0;font:500 24px "Bodoni Moda",serif;bor
 .steps .step-img{flex:none;width:64px;height:64px;border-radius:14px;object-fit:cover;border:2px solid rgba(244,200,104,.35)}
 .steps b{display:block;font:500 20px "Bodoni Moda",serif;color:#fff}
 .steps span{color:#cdb8c8;font-size:15px}
-@media(max-width:860px){.boxed .pin{padding-top:58vh}}
+@media(max-width:860px){.boxed .pin{padding-top:58vh}
+.mpin .notes .pin{min-height:100svh;padding:44svh 0 20px;align-items:start}
+.mpin .notes h2{font-size:34px}.mpin .notes .sub{margin-top:8px}
+.mpin .scene{margin-top:14px}
+.mpin .tag{grid-area:1/1;opacity:0;transform:translateY(14px);transition:opacity .4s,transform .4s}
+.mpin .tag.cur{opacity:1;transform:none}
+.mpin .boxed .pin{min-height:100svh;padding:46svh 0 20px;align-items:start}
+.mpin .boxed h2{font-size:34px}.mpin .boxed .lead{margin:10px 0 14px}
+.mpin .steps li{grid-area:1/1;opacity:0;transform:translateY(14px);transition:opacity .4s,transform .4s}
+.mpin .steps li.cur{opacity:1;transform:none;background:rgba(244,200,104,.12)}}
 </style>
 <section class="boxed" id="boxed" data-state="boxed"><div class="pin"><div class="wrap"><div class="txt">
   <h2>Boxed by hand.</h2>
@@ -365,7 +374,7 @@ counters.forEach(c => io.observe(c));
 
 // steps highlight
 const steps = [...document.querySelectorAll('#steps li')];
-SAFFRA.stepOn = i => steps.forEach((li, k) => li.classList.toggle('on', k <= i));
+SAFFRA.stepOn = i => steps.forEach((li, k) => { li.classList.toggle('on', k <= i); li.classList.toggle('cur', k === i); });
 
 // mist
 const cv = $('#mist'), cx = cv.getContext('2d');
@@ -401,6 +410,7 @@ if (window.gsap && window.ScrollTrigger && !reduce) {
     .from('.hero .copy p, .hero .copy .btn, .hero .meta', { y: 24, opacity: 0, stagger: .1, duration: .7 }, '-=.5')
     .from('.hero .glow', { scale: .3, opacity: 0, duration: 1.2 }, 0);
   gsap.to('.hero .copy', { y: -90, opacity: .15, scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true } });
+  ScrollTrigger.config({ ignoreMobileResize: true });
   const mm = gsap.matchMedia();
   mm.add('(min-width: 861px)', () => {
     const t = gsap.timeline({ scrollTrigger: { trigger: '.notes .pin', start: 'top top', end: '+=1500', pin: true, scrub: 1, onUpdate: s => SAFFRA.notesP = s.progress } });
@@ -417,9 +427,16 @@ if (window.gsap && window.ScrollTrigger && !reduce) {
       scrollTrigger: { trigger: '.ritual .pin', start: 'top top', end: () => '+=' + track.scrollWidth, pin: true, scrub: 1, invalidateOnRefresh: true } });
   });
   mm.add('(max-width: 860px)', () => {
-    ScrollTrigger.create({ trigger: '#notes', start: 'top 80%', end: 'bottom 20%', onUpdate: s => SAFFRA.notesP = s.progress });
-    ScrollTrigger.create({ trigger: '#boxed', start: 'top 70%', end: 'bottom 60%', scrub: true,
+    // phones: pin the notes and gifting stories too, so the bottle stays on screen while they play
+    document.documentElement.classList.add('mpin');
+    const tags = [...document.querySelectorAll('.notes .tag')];
+    const showTag = i => tags.forEach((el, k) => el.classList.toggle('cur', k === i));
+    showTag(0); SAFFRA.stepOn(0);
+    ScrollTrigger.create({ trigger: '.notes .pin', start: 'top top', end: '+=1200', pin: true, scrub: 1, anticipatePin: 1,
+      onUpdate: s => { SAFFRA.notesP = s.progress; showTag(s.progress < .34 ? 0 : s.progress < .67 ? 1 : 2); } });
+    ScrollTrigger.create({ trigger: '.boxed .pin', start: 'top top', end: '+=1400', pin: true, scrub: 1, anticipatePin: 1,
       onUpdate: s => { SAFFRA.boxP = s.progress; SAFFRA.stepOn(s.progress < .34 ? 0 : s.progress < .7 ? 1 : 2); } });
+    return () => document.documentElement.classList.remove('mpin');
   });
   gsap.utils.toArray('.card, .fact, .panel, .faq details').forEach(el => gsap.from(el, { y: 60, opacity: 0, duration: .8, ease: 'power3.out', scrollTrigger: { trigger: el, start: 'top 90%' } }));
 } else { SAFFRA.stepOn(2); SAFFRA.boxP = 1; SAFFRA.notesP = 1; }
@@ -516,10 +533,10 @@ let spinBoost = 0;
 const wide = () => innerWidth > 860;
 const poses = {
   hero: () => wide() ? { x: 2.45, y: -.15, s: 1.05 } : { x: 0, a: .34, s: .7 },
-  notes: () => wide() ? { x: 0, y: -1.15, s: .72 } : { x: 0, a: .32, s: .68 },
+  notes: () => wide() ? { x: 0, y: -1.15, s: .72 } : { x: 0, a: .28, s: .5 },
   shop: () => ({ x: wide() ? 0 : 0, y: 7, s: .6 }),
   finder: () => wide() ? { x: 2.5, y: -.1, s: 1 } : { x: 0, a: .29, s: .66 },
-  boxed: () => wide() ? { x: 2.3, y: -.35, s: .92 } : { x: 0, a: .29, s: .66 },
+  boxed: () => wide() ? { x: 2.3, y: -.35, s: .92 } : { x: 0, a: .29, s: .5 },
   out: () => ({ x: 0, y: -8, s: .6 })
 };
 let state = 'hero', stateEl = null;
@@ -554,7 +571,7 @@ const lerp = (a, b, k) => a + (b - a) * k;
 function loop() {
   const dt = Math.min(clock.getDelta(), .05); t += dt;
   const p = poses[state]();
-  if (p.a !== undefined && stateEl) { const vh = 2 * camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)); const sy = stateEl.getBoundingClientRect().top + p.a * innerHeight; p.y = (.5 - sy / innerHeight) * vh; }
+  if (p.a !== undefined && stateEl) { const vh = 2 * camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)); const ae = stateEl.querySelector('.pin') || stateEl; const sy = ae.getBoundingClientRect().top + p.a * innerHeight; p.y = (.5 - sy / innerHeight) * vh; }
   const k = p.a !== undefined ? .3 : .06;
   if (!landed) {
     vy -= 30 * dt; holder.position.y += vy * dt;
